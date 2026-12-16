@@ -9,4 +9,8 @@ describe("Votação do nome do jogo", () => {
     expect(voteSchema.safeParse({ kind: "other", suggestion: "   " }).success).toBe(false);
     expect(voteSchema.parse({ kind: "other", suggestion: "  Minha aventura  " })).toEqual({ kind: "other", suggestion: "Minha aventura" });
   });
+  it("limita sugestões a 80 caracteres", () => {
+    expect(voteSchema.safeParse({ kind: "other", suggestion: "a".repeat(80) }).success).toBe(true);
+    expect(voteSchema.safeParse({ kind: "other", suggestion: "a".repeat(81) }).success).toBe(false);
+  });
 });

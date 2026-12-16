@@ -8,6 +8,13 @@
       "when": 1797457695902,
       "tag": "0000_create_game_name_poll",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797458372529,
+      "tag": "0001_validate_public_vote_policy",
+      "breakpoints": true
     }
   ]
 }
