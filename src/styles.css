@@ -245,3 +245,17 @@ footer > span:first-child { font-size: 14px; font-weight: 700; letter-spacing: -
 .error-screen { min-height: 100vh; display: grid; place-content: center; gap: 20px; text-align: center; }
 @media (max-width: 700px) { .poll-site { padding: 0 20px; }.site-header { height: 78px; }.wordmark { font-size: 22px; }.about-link { font-size: 11px; gap: 5px; }.intro { padding: 44px 0 33px; }.eyebrow { font-size: 8px; letter-spacing: 1px; }.intro h1 { letter-spacing: -1.8px; font-size: 37px; }.intro p { font-size: 13px; }.desktop-break { display: none; }.poll-layout { grid-template-columns: 1fr; gap: 20px; }.vote-card { padding: 24px; }.vote-card h2 { font-size: 23px; }.story-card { padding: 24px 28px; }.bottom-note { font-size: 10px; text-align: center; padding: 30px 10px; gap: 8px; }.note-line { display: none; }footer { gap: 12px; }.about-modal { padding: 30px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+.simple-poll { max-width: 620px; margin: 48px auto; }
+.simple-vote-card { padding: 30px; }
+.simple-vote-card h1 { font-size: 28px; font-weight: 700; letter-spacing: -1px; line-height: 1.25; }
+.simple-vote-card .card-heading { margin-bottom: 18px; }
+.simple-vote-card .card-description { margin-bottom: 20px; font-size: 13px; }
+.names-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.names-list .choice { margin: 0; padding: 14px 12px; gap: 10px; min-height: 52px; }
+.names-list .choice-title { font-size: 14px; }
+.names-list .other-choice, .names-list .suggestion-field { grid-column: 1 / -1; }
+.names-list .other-choice { margin-top: 3px; }
+.names-list .suggestion-field { margin: 8px 0 0; }
+.simple-vote-card .success-panel { min-height: 270px; }
+@media (max-width: 500px) { .simple-poll { margin: 24px auto; }.simple-vote-card { padding: 22px 18px; }.names-list { grid-template-columns: 1fr; }.simple-vote-card h1 { font-size: 25px; } }
