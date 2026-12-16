@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { getCookie, getRequestUrl, setCookie, setResponseHeader } from "@tanstack/react-start/server";
+import { getCookie, getRequestIP, getRequestUrl, setCookie, setResponseHeader } from "@tanstack/react-start/server";
 import type { Database } from "@/integrations/supabase/types";
 
 export function browserToken(create: boolean) {
@@ -28,8 +28,25 @@ export function pollPublicClient() {
   });
 }
 
-export async function readBrowserVotes(token: string) {
-  const { data, error } = await pollPublicClient().rpc("browser_poll_state", { p_token: token });
-  if (error) throw new Error("Não foi possível conferir seus votos. Tente novamente.");
-  return { optionIds: data.flatMap((row) => row.option_id === null ? [] : [row.option_id]), other: data.some((row) => row.option_id === null) };
+export async function requestNetworkHash() {
+  const requestUrl = getRequestUrl();
+  const localAddress = ["localhost", "127.0.0.1", "::1"].includes(requestUrl.hostname) ? "127.0.0.1" : "";
+  const ip = (getRequestIP({ xForwardedFor: true }) || localAddress).trim();
+  if (!ip) throw new Error("Não foi possível identificar sua conexão. Recarregue a página para tentar novamente.");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`game-name-poll-network-v1:${ip}`));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function readBrowserVotes(token: string, networkHash: string) {
+  const client = pollPublicClient();
+  const [votes, network] = await Promise.all([
+    client.rpc("browser_poll_state", { p_token: token }),
+    client.rpc("browser_network_status", { p_token: token, p_network_hash: networkHash }),
+  ]);
+  if (votes.error || network.error) throw new Error("Não foi possível conferir seus votos. Tente novamente.");
+  return {
+    optionIds: votes.data.flatMap((row) => row.option_id === null ? [] : [row.option_id]),
+    other: votes.data.some((row) => row.option_id === null),
+    networkBlocked: network.data === true,
+  };
 }

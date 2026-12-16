@@ -29,6 +29,20 @@
       "when": 1797459651001,
       "tag": "0003_prevent_repeat_browser_votes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797459938325,
+      "tag": "0004_restrict_one_browser_per_network",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797459975021,
+      "tag": "0005_adjust_network_vote_submission",
+      "breakpoints": true
     }
   ]
 }

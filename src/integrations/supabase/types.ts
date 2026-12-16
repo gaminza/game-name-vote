@@ -14,6 +14,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      poll_network_browsers: {
+        Row: {
+          created_at: string
+          network_hash: string
+          voter_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          network_hash: string
+          voter_hash: string
+        }
+        Update: {
+          created_at?: string
+          network_hash?: string
+          voter_hash?: string
+        }
+        Relationships: []
+      }
       poll_options: {
         Row: {
           id: string
@@ -71,6 +90,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      browser_network_status: {
+        Args: { p_network_hash: string; p_token: string }
+        Returns: boolean
+      }
       browser_poll_state: {
         Args: { p_token: string }
         Returns: {
@@ -86,10 +109,24 @@ export type Database = {
           votes: number
         }[]
       }
-      submit_browser_poll: {
-        Args: { p_option_ids: string[]; p_suggestion?: string; p_token: string }
-        Returns: number
-      }
+      submit_browser_poll:
+        | {
+            Args: {
+              p_option_ids: string[]
+              p_suggestion?: string
+              p_token: string
+            }
+            Returns: number
+          }
+        | {
+            Args: {
+              p_network_hash: string
+              p_option_ids: string[]
+              p_suggestion: string
+              p_token: string
+            }
+            Returns: number
+          }
     }
     Enums: {
       [_ in never]: never

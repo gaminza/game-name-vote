@@ -1,16 +1,27 @@
 import { createServerFn } from "@tanstack/react-start";
 import { selectionSchema } from "./poll";
-import { browserToken, pollPublicClient, readBrowserVotes } from "./poll-browser.server";
+import { browserToken, pollPublicClient, readBrowserVotes, requestNetworkHash } from "./poll-browser.server";
 
-export const getBrowserVotes = createServerFn({ method: "POST" }).handler(async () => readBrowserVotes(browserToken(true)));
+export const getBrowserVotes = createServerFn({ method: "POST" }).handler(async () => {
+  const token = browserToken(true);
+  const networkHash = await requestNetworkHash();
+  return readBrowserVotes(token, networkHash);
+});
 
 export const submitBrowserVotes = createServerFn({ method: "POST" })
   .inputValidator((input) => selectionSchema.parse(input))
   .handler(async ({ data }) => {
     const token = browserToken(false);
+    const networkHash = await requestNetworkHash();
     const { data: added, error } = await pollPublicClient().rpc("submit_browser_poll", {
-      p_token: token, p_option_ids: data.optionIds, ...(data.other ? { p_suggestion: data.suggestion.trim() } : {}),
+      p_token: token,
+      p_option_ids: data.optionIds,
+      p_suggestion: data.other ? data.suggestion.trim() : "",
+      p_network_hash: networkHash,
     });
+    if (error?.message.includes("NETWORK_BROWSER_CONFLICT")) {
+      throw new Error("Esta conexão já foi usada por outro navegador. Para votar, use outra conexão.");
+    }
     if (error) throw new Error("Não conseguimos guardar seus votos. Tente novamente.");
-    return { added, state: await readBrowserVotes(token) };
+    return { added, state: await readBrowserVotes(token, networkHash) };
   });

@@ -31,4 +31,4 @@ use the editor.
 
 - Persist poll options and votes in Lovable Cloud; expose candidate names publicly but keep individual vote and suggestion rows private, so visitors can participate without revealing submissions.
 - Public results use the narrowly scoped get_poll_results aggregate RPC; never grant public reads on poll_votes to calculate totals.
-- Browser voting uses an HttpOnly random capability cookie via server functions and scoped database RPCs with unique browser/name indexes; never restore direct public vote inserts or expose capability tokens, because duplicate enforcement must cover every write path without requiring a service-role key on Vercel.
+- Browser voting uses an HttpOnly random capability cookie, a server-derived SHA-256 network hash and scoped database RPCs with unique browser/name indexes plus a private one-browser-per-network registry; never restore direct public vote inserts, expose capability tokens or store raw IP addresses, because duplicate enforcement must cover every write path without requiring a service-role key on Vercel.
