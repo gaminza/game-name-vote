@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Persist poll options and votes in Lovable Cloud; expose candidate names publicly but keep individual vote and suggestion rows private, so visitors can participate without revealing submissions.
