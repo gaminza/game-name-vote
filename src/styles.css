@@ -196,7 +196,7 @@ fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
 .choice { display: flex; align-items: center; gap: 16px; padding: 19px 17px; border: 1px solid var(--soft-border); border-radius: 10px; margin: 10px 0; cursor: pointer; transition: border-color .15s, background .15s; position: relative; }
 .choice:hover { border-color: var(--lavender-deep); background: var(--background); }
 .choice.selected { background: var(--lavender); border-color: var(--primary); }
-.choice:focus-within { outline: 3px solid var(--lavender-deep); outline-offset: 3px; }
+.choice:has(input:focus-visible) { outline: 3px solid var(--lavender-deep); outline-offset: 3px; }
 .choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .choice-number { font: 11px monospace; color: var(--muted-foreground); }
 .choice-title { font-size: 15px; font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
