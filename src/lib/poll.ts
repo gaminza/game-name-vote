@@ -7,6 +7,27 @@ export const voteSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("other"), suggestion: z.string().trim().min(2, "Digite um nome com pelo menos 2 caracteres.").max(80, "Use no máximo 80 caracteres.") }),
 ]);
 
+export const selectionSchema = z.object({
+  optionIds: z.array(z.uuid()).refine((ids) => new Set(ids).size === ids.length, "Não repita um nome."),
+  other: z.boolean(),
+  suggestion: z.string(),
+}).superRefine((selection, ctx) => {
+  if (selection.optionIds.length === 0 && !selection.other) {
+    ctx.addIssue({ code: "custom", message: "Escolha pelo menos um nome ou sugira outro." });
+  }
+  if (selection.other) {
+    const result = voteSchema.safeParse({ kind: "other", suggestion: selection.suggestion });
+    if (!result.success) ctx.addIssue({ code: "custom", message: result.error.issues[0]?.message ?? "Digite uma sugestão válida." });
+  }
+});
+
+export function createVoteRows(input: z.infer<typeof selectionSchema>) {
+  const selection = selectionSchema.parse(input);
+  const rows: { option_id: string | null; suggestion: string | null }[] = selection.optionIds.map((id) => ({ option_id: id, suggestion: null }));
+  if (selection.other) rows.push({ option_id: null, suggestion: selection.suggestion.trim() });
+  return rows;
+}
+
 export const pollOptions = queryOptions({
   queryKey: ["poll-options"],
   queryFn: async () => {
@@ -35,10 +56,7 @@ export const pollResults = queryOptions({
   staleTime: 0,
 });
 
-export async function submitVote(input: z.infer<typeof voteSchema>) {
-  const vote = voteSchema.parse(input);
-  const { error } = await supabase.from("poll_votes").insert(vote.kind === "other"
-    ? { suggestion: vote.suggestion, option_id: null }
-    : { option_id: vote.optionId, suggestion: null });
-  if (error) throw new Error("Não conseguimos guardar seu voto. Tente novamente.");
+export async function submitVote(input: z.infer<typeof selectionSchema>) {
+  const { error } = await supabase.from("poll_votes").insert(createVoteRows(input));
+  if (error) throw new Error("Não conseguimos guardar seus votos. Tente novamente.");
 }

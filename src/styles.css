@@ -203,6 +203,7 @@ fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
 .choice-subtitle { display: block; font-size: 11px; font-weight: 400; color: var(--muted-foreground); margin-top: 4px; }
 .radio-mark { flex-shrink: 0; width: 19px; height: 19px; border: 1px solid var(--soft-border); border-radius: 50%; background: var(--paper); display: grid; place-items: center; }
 .selected .radio-mark { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.checkbox-mark { border-radius: 4px; }
 .idea-icon { color: var(--primary); }
 .suggestion-field { margin: 19px 0; }
 .suggestion-field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px; }

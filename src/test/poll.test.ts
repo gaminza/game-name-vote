@@ -1,7 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { summarizeResults, voteSchema } from "@/lib/poll";
+import { createVoteRows, selectionSchema, summarizeResults, voteSchema } from "@/lib/poll";
 
 describe("Votação do nome do jogo", () => {
+  const ids = Array.from({ length: 12 }, (_, index) => `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`);
+  it("permite votar em todos os nomes, contando um voto para cada", () => {
+    expect(createVoteRows({ optionIds: ids, other: false, suggestion: "" })).toEqual(ids.map((id) => ({ option_id: id, suggestion: null })));
+  });
+  it("permite enviar nomes e uma sugestão juntos", () => {
+    expect(createVoteRows({ optionIds: ids.slice(0, 2), other: true, suggestion: "  Novo Fire  " })).toEqual([
+      ...ids.slice(0, 2).map((id) => ({ option_id: id, suggestion: null })), { option_id: null, suggestion: "Novo Fire" },
+    ]);
+  });
+  it("exige ao menos uma escolha e evita nomes duplicados no envio", () => {
+    expect(selectionSchema.safeParse({ optionIds: [], other: false, suggestion: "" }).success).toBe(false);
+    expect(selectionSchema.safeParse({ optionIds: [...ids, ...ids], other: false, suggestion: "" }).success).toBe(false);
+  });
+  it("valida Outro mesmo quando há nomes selecionados", () => {
+    expect(selectionSchema.safeParse({ optionIds: ids, other: true, suggestion: " " }).success).toBe(false);
+  });
   it("calcula porcentagens incluindo os votos em Outro", () => {
     const result = summarizeResults([
       { option_id: "a", name: "Less Fire", position: 1, votes: 1 },

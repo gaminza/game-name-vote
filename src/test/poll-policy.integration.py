@@ -14,14 +14,15 @@ async def main():
         try:
             await page.goto("http://localhost:8080", wait_until="domcontentloaded")
             await expect(page.locator('[data-hydrated="true"]')).to_be_visible()
-            option_id = await page.get_by_role("radio", name="01 Less Fire", exact=True).input_value()
-            await page.get_by_role("radio", name="Outro Tenho uma ideia diferente", exact=True).check()
+            option_id = await page.get_by_role("checkbox", name="01 Less Fire", exact=True).input_value()
+            other = page.get_by_role("checkbox", name="Outro Tenho uma ideia diferente", exact=True)
+            await page.locator("label").filter(has=other).click()
             await page.get_by_label("Qual é a sua ideia?", exact=True).fill(TEST_SUGGESTION)
             async with page.expect_response(lambda r: "/rest/v1/poll_votes" in r.url and r.request.method == "POST") as response_info:
-                await page.get_by_role("button", name="Confirmar meu voto", exact=True).click()
+                await page.get_by_role("button", name="Confirmar meus votos", exact=True).click()
             response = await response_info.value
             assert response.ok
-            await expect(page.get_by_role("heading", name="Seu voto está no jogo!", exact=True)).to_be_visible()
+            await expect(page.get_by_role("heading", name="Seus votos estão no jogo!", exact=True)).to_be_visible()
             print("OK: valid suggestion accepted without sign-in.")
             headers = {k: v for k, v in (await response.request.all_headers()).items() if k in ("apikey", "authorization", "content-type")}
             endpoint = response.url
