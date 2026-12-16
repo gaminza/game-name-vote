@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { ArrowRight, ChartNoAxesColumnIncreasing, Check, CheckCheck, ListChecks, Lightbulb, LockKeyhole } from "lucide-react";
-import { pollOptions, pollResults, submitVote, selectionSchema } from "@/lib/poll";
+import { pollOptions, pollResults, selectionSchema } from "@/lib/poll";
+import { getBrowserVotes, submitBrowserVotes } from "@/lib/poll-browser.functions";
 import { z } from "zod";
 
 export const Route = createFileRoute("/")({
@@ -35,14 +37,23 @@ function Index() {
   const [validation, setValidation] = useState("");
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
-  const mutation = useMutation({ mutationFn: submitVote, onSuccess: () => { void queryClient.invalidateQueries({ queryKey: pollResults.queryKey }); } });
+  const loadBrowserVotes = useServerFn(getBrowserVotes);
+  const saveBrowserVotes = useServerFn(submitBrowserVotes);
+  const browserVotes = useQuery({ queryKey: ["browser-votes"], queryFn: () => loadBrowserVotes(), enabled: ready, staleTime: 0, retry: false });
+  const votedIds = browserVotes.data?.optionIds ?? [];
+  const votedOther = browserVotes.data?.other ?? false;
+  const mutation = useMutation({ mutationFn: saveBrowserVotes, onSuccess: (result) => {
+    queryClient.setQueryData(["browser-votes"], result.state);
+    setSelected([]); setOther(false); setSuggestion("");
+    void queryClient.invalidateQueries({ queryKey: pollResults.queryKey });
+  } });
 
   function vote(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = selectionSchema.safeParse({ optionIds: selected, other, suggestion });
+    const result = selectionSchema.safeParse({ optionIds: selected.filter((id) => !votedIds.includes(id)), other: other && !votedOther, suggestion });
     if (!result.success) { setValidation(result.error.issues[0]?.message ?? "Escolha uma opção."); return; }
     setValidation("");
-    mutation.mutate(result.data);
+    mutation.mutate({ data: result.data });
   }
 
   return (
@@ -54,17 +65,18 @@ function Index() {
           </nav>
           {tab === "resultados" ? <Results /> :
           <section className="vote-card simple-vote-card" aria-labelledby="poll-title">
-            {mutation.isSuccess ? <div className="success-panel" role="status"><span className="success-icon"><CheckCheck size={36} /></span><h2>Seus votos estão no jogo!</h2><p>Suas escolhas foram registradas.{other && <> A sugestão <strong>“{suggestion.trim()}”</strong> foi enviada.</>}</p></div> : <form onSubmit={vote}>
+            {mutation.isSuccess ? <div className="success-panel" role="status"><span className="success-icon"><CheckCheck size={36} /></span><h2>{mutation.data.added > 0 ? "Seus votos estão no jogo!" : "Você já votou nesses nomes."}</h2><p>Seus votos foram conferidos, sem contar nomes repetidos.</p><button className="refresh-results" onClick={() => mutation.reset()}>Votar em outros nomes</button></div> : <form onSubmit={vote}>
               <div className="card-heading"><span className="step-label">NOME DO JOGO</span><span className="poll-badge">ENQUETE</span></div>
               <h1 id="poll-title">Qual é o melhor nome?</h1><p className="card-description">Escolha quantos nomes quiser ou sugira outro.</p>
-              <fieldset className="names-list" disabled={mutation.isPending}><legend className="sr-only">Escolha os nomes do jogo</legend>
-                {options.map((option, index) => <label key={option.id} className={`choice ${selected.includes(option.id) ? "selected" : ""}`}><input type="checkbox" name="game-name" value={option.id} checked={selected.includes(option.id)} onChange={(event) => { setSelected((ids) => event.target.checked ? [...ids, option.id] : ids.filter((id) => id !== option.id)); setValidation(""); }} /><span className="choice-number">{String(index + 1).padStart(2, "0")}</span><span className="choice-title">{option.name}</span><span className="radio-mark checkbox-mark">{selected.includes(option.id) && <Check size={12} />}</span></label>)}
-                <label className={`choice other-choice ${other ? "selected" : ""}`}><input type="checkbox" name="game-name" value="other" checked={other} onChange={(event) => { setOther(event.target.checked); setValidation(""); }} /><span className="idea-icon"><Lightbulb size={21} /></span><span className="choice-title">Outro<span className="choice-subtitle">Tenho uma ideia diferente</span></span><span className="radio-mark checkbox-mark">{other && <Check size={12} />}</span></label>
+              <fieldset className="names-list" disabled={mutation.isPending || !browserVotes.isSuccess}><legend className="sr-only">Escolha os nomes do jogo</legend>
+                {options.map((option, index) => <label key={option.id} className={`choice ${(selected.includes(option.id) || votedIds.includes(option.id)) ? "selected" : ""}`}><input type="checkbox" name="game-name" value={option.id} disabled={votedIds.includes(option.id)} checked={selected.includes(option.id) || votedIds.includes(option.id)} onChange={(event) => { setSelected((ids) => event.target.checked ? [...ids, option.id] : ids.filter((id) => id !== option.id)); setValidation(""); }} /><span className="choice-number">{String(index + 1).padStart(2, "0")}</span><span className="choice-title">{option.name}{votedIds.includes(option.id) && <span className="choice-subtitle">Você já votou</span>}</span><span className="radio-mark checkbox-mark">{(selected.includes(option.id) || votedIds.includes(option.id)) && <Check size={12} />}</span></label>)}
+                <label className={`choice other-choice ${(other || votedOther) ? "selected" : ""}`}><input type="checkbox" name="game-name" value="other" disabled={votedOther} checked={other || votedOther} onChange={(event) => { setOther(event.target.checked); setValidation(""); }} /><span className="idea-icon"><Lightbulb size={21} /></span><span className="choice-title">Outro<span className="choice-subtitle">{votedOther ? "Você já enviou uma sugestão" : "Tenho uma ideia diferente"}</span></span><span className="radio-mark checkbox-mark">{(other || votedOther) && <Check size={12} />}</span></label>
                 {other && <div className="suggestion-field"><label htmlFor="suggestion">Qual é a sua ideia?</label><input id="suggestion" placeholder="Digite o nome que você imaginou" value={suggestion} onChange={(e) => { setSuggestion(e.target.value); setValidation(""); }} maxLength={80} aria-describedby="suggestion-help" autoFocus /><span id="suggestion-help">De 2 a 80 caracteres · {suggestion.length}/80</span></div>}
               </fieldset>
+              {!browserVotes.isSuccess && <p className="form-error" role="status">{browserVotes.isError ? "Não foi possível conferir seus votos. Recarregue para tentar novamente." : "Conferindo seus votos…"}</p>}
               {(validation || mutation.isError) && <p className="form-error" role="alert">{validation || mutation.error?.message}</p>}
-              <button className="submit-vote" type="submit" disabled={(!selected.length && !other) || mutation.isPending || !ready}>{mutation.isPending ? "Guardando seus votos…" : "Confirmar meus votos"}<ArrowRight size={19} /></button>
-              <p className="privacy-note"><LockKeyhole size={12} /> Sem cadastro. Só a sua escolha importa.</p>
+              <button className="submit-vote" type="submit" disabled={(!selected.length && !other) || mutation.isPending || !ready || !browserVotes.isSuccess}>{mutation.isPending ? "Guardando seus votos…" : "Confirmar meus votos"}<ArrowRight size={19} /></button>
+              <p className="privacy-note"><LockKeyhole size={12} /> Sem cadastro. Um voto por nome neste navegador.</p>
             </form>}
           </section>}
       </main>

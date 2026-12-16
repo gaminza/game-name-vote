@@ -39,6 +39,7 @@ export type Database = {
           id: string
           option_id: string | null
           suggestion: string | null
+          voter_hash: string | null
         }
         ComputedFields: never
         Insert: {
@@ -46,12 +47,14 @@ export type Database = {
           id?: string
           option_id?: string | null
           suggestion?: string | null
+          voter_hash?: string | null
         }
         Update: {
           created_at?: string
           id?: string
           option_id?: string | null
           suggestion?: string | null
+          voter_hash?: string | null
         }
         Relationships: [
           {
@@ -68,6 +71,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      browser_poll_state: {
+        Args: { p_token: string }
+        Returns: {
+          option_id: string
+        }[]
+      }
       get_poll_results: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -76,6 +85,10 @@ export type Database = {
           position: number
           votes: number
         }[]
+      }
+      submit_browser_poll: {
+        Args: { p_option_ids: string[]; p_suggestion?: string; p_token: string }
+        Returns: number
       }
     }
     Enums: {

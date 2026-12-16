@@ -55,8 +55,3 @@ export const pollResults = queryOptions({
   },
   staleTime: 0,
 });
-
-export async function submitVote(input: z.infer<typeof selectionSchema>) {
-  const { error } = await supabase.from("poll_votes").insert(createVoteRows(input));
-  if (error) throw new Error("Não conseguimos guardar seus votos. Tente novamente.");
-}
