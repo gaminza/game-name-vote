@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, CheckCheck, Lightbulb, LockKeyhole } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumnIncreasing, Check, CheckCheck, ListChecks, Lightbulb, LockKeyhole } from "lucide-react";
 import { pollOptions, pollResults, submitVote, selectionSchema } from "@/lib/poll";
 import { z } from "zod";
 
@@ -49,8 +49,8 @@ function Index() {
     <div className="poll-site" data-hydrated={ready ? "true" : "false"}>
       <main className="simple-poll">
           <nav className="poll-tabs" aria-label="Enquete">
-            <Link to="/" search={{}} className={tab !== "resultados" ? "active" : ""} aria-current={tab !== "resultados" ? "page" : undefined}>Votação</Link>
-            <Link to="/" search={{ tab: "resultados" }} className={tab === "resultados" ? "active" : ""} aria-current={tab === "resultados" ? "page" : undefined}>Resultados</Link>
+            <Link to="/" search={{}} activeProps={{ className: "" }} className={tab !== "resultados" ? "active" : ""} aria-current={tab !== "resultados" ? "page" : undefined}><ListChecks size={18} aria-hidden="true" />Votação</Link>
+            <Link to="/" search={{ tab: "resultados" }} activeProps={{ className: "" }} className={tab === "resultados" ? "active" : ""} aria-current={tab === "resultados" ? "page" : undefined}><ChartNoAxesColumnIncreasing size={18} aria-hidden="true" />Resultados</Link>
           </nav>
           {tab === "resultados" ? <Results /> :
           <section className="vote-card simple-vote-card" aria-labelledby="poll-title">
