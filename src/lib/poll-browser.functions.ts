@@ -22,6 +22,9 @@ export const submitBrowserVotes = createServerFn({ method: "POST" })
     if (error?.message.includes("NETWORK_BROWSER_CONFLICT")) {
       throw new Error("Esta conexão já foi usada por outro navegador. Para votar, use outra conexão.");
     }
+    if (error?.message.includes("BROWSER_POLL_ALREADY_VOTED")) {
+      return { added: 0, state: await readBrowserVotes(token, networkHash) };
+    }
     if (error) throw new Error("Não conseguimos guardar seus votos. Tente novamente.");
     return { added, state: await readBrowserVotes(token, networkHash) };
   });

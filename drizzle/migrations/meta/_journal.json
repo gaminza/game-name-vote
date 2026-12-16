@@ -43,6 +43,13 @@
       "when": 1797459975021,
       "tag": "0005_adjust_network_vote_submission",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797460261499,
+      "tag": "0006_make_browser_vote_final",
+      "breakpoints": true
     }
   ]
 }

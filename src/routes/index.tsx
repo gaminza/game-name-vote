@@ -43,6 +43,7 @@ function Index() {
   const votedIds = browserVotes.data?.optionIds ?? [];
   const votedOther = browserVotes.data?.other ?? false;
   const networkBlocked = browserVotes.data?.networkBlocked ?? false;
+  const hasVoted = votedIds.length > 0 || votedOther;
   const mutation = useMutation({ mutationFn: saveBrowserVotes, onSuccess: (result) => {
     queryClient.setQueryData(["browser-votes"], result.state);
     setSelected([]); setOther(false); setSuggestion("");
@@ -66,9 +67,9 @@ function Index() {
           </nav>
           {tab === "resultados" ? <Results /> :
           <section className="vote-card simple-vote-card" aria-labelledby="poll-title">
-            {mutation.isSuccess ? <div className="success-panel" role="status"><span className="success-icon"><CheckCheck size={36} /></span><h2>{mutation.data.added > 0 ? "Seus votos estão no jogo!" : "Você já votou nesses nomes."}</h2><p>Seus votos foram conferidos, sem contar nomes repetidos.</p><button className="refresh-results" onClick={() => mutation.reset()}>Votar em outros nomes</button></div> : <form onSubmit={vote}>
+            {hasVoted ? <div className="success-panel" role="status"><span className="success-icon"><CheckCheck size={36} /></span><h2 id="poll-title">Você já votou!</h2><p>Seus votos foram registrados e não podem ser alterados.</p></div> : <form onSubmit={vote}>
               <div className="card-heading"><span className="step-label">NOME DO JOGO</span><span className="poll-badge">ENQUETE</span></div>
-              <h1 id="poll-title">Qual é o melhor nome?</h1><p className="card-description">Escolha quantos nomes quiser ou sugira outro.</p>
+              <h1 id="poll-title">Qual é o melhor nome?</h1><p className="card-description">Escolha quantos nomes quiser ou sugira outro. O envio é definitivo.</p>
               <fieldset className="names-list" disabled={mutation.isPending || !browserVotes.isSuccess || networkBlocked}><legend className="sr-only">Escolha os nomes do jogo</legend>
                 {options.map((option, index) => <label key={option.id} className={`choice ${(selected.includes(option.id) || votedIds.includes(option.id)) ? "selected" : ""}`}><input type="checkbox" name="game-name" value={option.id} disabled={votedIds.includes(option.id)} checked={selected.includes(option.id) || votedIds.includes(option.id)} onChange={(event) => { setSelected((ids) => event.target.checked ? [...ids, option.id] : ids.filter((id) => id !== option.id)); setValidation(""); }} /><span className="choice-number">{String(index + 1).padStart(2, "0")}</span><span className="choice-title">{option.name}{votedIds.includes(option.id) && <span className="choice-subtitle">Você já votou</span>}</span><span className="radio-mark checkbox-mark">{(selected.includes(option.id) || votedIds.includes(option.id)) && <Check size={12} />}</span></label>)}
                 <label className={`choice other-choice ${(other || votedOther) ? "selected" : ""}`}><input type="checkbox" name="game-name" value="other" disabled={votedOther} checked={other || votedOther} onChange={(event) => { setOther(event.target.checked); setValidation(""); }} /><span className="idea-icon"><Lightbulb size={21} /></span><span className="choice-title">Outro<span className="choice-subtitle">{votedOther ? "Você já enviou uma sugestão" : "Tenho uma ideia diferente"}</span></span><span className="radio-mark checkbox-mark">{(other || votedOther) && <Check size={12} />}</span></label>
@@ -78,7 +79,7 @@ function Index() {
               {!networkBlocked && !browserVotes.isSuccess && <p className="form-error" role="status">{browserVotes.isError ? "Não foi possível conferir seus votos. Recarregue para tentar novamente." : "Conferindo seus votos…"}</p>}
               {(validation || mutation.isError) && <p className="form-error" role="alert">{validation || mutation.error?.message}</p>}
               <button className="submit-vote" type="submit" disabled={(!selected.length && !other) || mutation.isPending || !ready || !browserVotes.isSuccess || networkBlocked}>{mutation.isPending ? "Guardando seus votos…" : "Confirmar meus votos"}<ArrowRight size={19} /></button>
-              <p className="privacy-note"><LockKeyhole size={12} /> Sem cadastro. Um voto por nome neste navegador e nesta conexão.</p>
+              <p className="privacy-note"><LockKeyhole size={12} /> Sem cadastro. Após confirmar, o voto não pode ser alterado.</p>
             </form>}
           </section>}
       </main>
