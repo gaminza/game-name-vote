@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Persist poll options and votes in Lovable Cloud; expose candidate names publicly but keep individual vote and suggestion rows private, so visitors can participate without revealing submissions.
+- Public results use the narrowly scoped get_poll_results aggregate RPC; never grant public reads on poll_votes to calculate totals.

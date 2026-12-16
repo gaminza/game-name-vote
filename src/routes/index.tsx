@@ -1,10 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, CheckCheck, Lightbulb, LockKeyhole } from "lucide-react";
-import { pollOptions, submitVote, voteSchema } from "@/lib/poll";
+import { pollOptions, pollResults, submitVote, voteSchema } from "@/lib/poll";
+import { z } from "zod";
 
 export const Route = createFileRoute("/")({
+  validateSearch: z.object({ tab: z.string().optional() }),
+  loaderDeps: ({ search }) => ({ results: search.tab === "resultados" }),
   head: () => ({ meta: [
     { title: "Nome em jogo — Escolha o nome do nosso próximo jogo" },
     { name: "description", content: "Ajude a escolher o nome de um jogo em desenvolvimento. Vote no seu favorito ou sugira uma nova ideia." },
@@ -13,20 +16,25 @@ export const Route = createFileRoute("/")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(pollOptions),
+  loader: async ({ context, deps }) => {
+    await context.queryClient.ensureQueryData(pollOptions);
+    if (deps.results) await context.queryClient.fetchQuery(pollResults);
+  },
   errorComponent: ({ reset }) => <main className="error-screen"><h1>A enquete não carregou.</h1><p>Confira sua conexão e tente novamente.</p><button onClick={() => { void window.location.reload(); reset(); }}>Tentar novamente</button></main>,
   notFoundComponent: () => <main className="error-screen">Enquete não encontrada.</main>,
   component: Index,
 });
 
 function Index() {
+  const { tab } = Route.useSearch();
+  const queryClient = useQueryClient();
   const { data: options } = useSuspenseQuery(pollOptions);
   const [selected, setSelected] = useState("");
   const [suggestion, setSuggestion] = useState("");
   const [validation, setValidation] = useState("");
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
-  const mutation = useMutation({ mutationFn: submitVote });
+  const mutation = useMutation({ mutationFn: submitVote, onSuccess: () => { void queryClient.invalidateQueries({ queryKey: pollResults.queryKey }); } });
 
   function vote(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,6 +47,11 @@ function Index() {
   return (
     <div className="poll-site" data-hydrated={ready ? "true" : "false"}>
       <main className="simple-poll">
+          <nav className="poll-tabs" aria-label="Enquete">
+            <Link to="/" search={{}} className={tab !== "resultados" ? "active" : ""} aria-current={tab !== "resultados" ? "page" : undefined}>Votação</Link>
+            <Link to="/" search={{ tab: "resultados" }} className={tab === "resultados" ? "active" : ""} aria-current={tab === "resultados" ? "page" : undefined}>Resultados</Link>
+          </nav>
+          {tab === "resultados" ? <Results /> :
           <section className="vote-card simple-vote-card" aria-labelledby="poll-title">
             {mutation.isSuccess ? <div className="success-panel" role="status"><span className="success-icon"><CheckCheck size={36} /></span><h2>Seu voto está no jogo!</h2><p>{selected === "other" ? <>A sugestão <strong>“{suggestion.trim()}”</strong> foi enviada.</> : "Sua escolha foi registrada."}</p></div> : <form onSubmit={vote}>
               <div className="card-heading"><span className="step-label">NOME DO JOGO</span><span className="poll-badge">ENQUETE</span></div>
@@ -52,8 +65,25 @@ function Index() {
               <button className="submit-vote" type="submit" disabled={!selected || mutation.isPending || !ready}>{mutation.isPending ? "Guardando seu voto…" : "Confirmar meu voto"}<ArrowRight size={19} /></button>
               <p className="privacy-note"><LockKeyhole size={12} /> Sem cadastro. Só a sua escolha importa.</p>
             </form>}
-          </section>
+          </section>}
       </main>
     </div>
   );
+}
+
+function Results() {
+  const { data, refetch, isFetching, isRefetchError } = useSuspenseQuery(pollResults);
+  return <section className="vote-card simple-vote-card" aria-labelledby="results-title">
+    <div className="card-heading"><span className="step-label">NOME DO JOGO</span><span className="poll-badge">RESULTADOS</span></div>
+    <h1 id="results-title">Resultado da enquete</h1>
+    <p className="card-description" role="status">{data.total} {data.total === 1 ? "voto registrado" : "votos registrados"}</p>
+    {data.total === 0 && <p className="results-empty">Ainda não há votos. Seja o primeiro a escolher um nome!</p>}
+    <ol className="results-list">{data.rows.map((row) => <li key={row.option_id ?? "other"}>
+      <div className="result-heading"><strong>{row.name}</strong><span>{row.votes} {row.votes === 1 ? "voto" : "votos"} · {row.percentage.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</span></div>
+      <div className="result-track" role="meter" aria-label={row.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={row.percentage} aria-valuetext={`${row.votes} votos`}><span style={{ width: `${row.percentage}%` }} /></div>
+    </li>)}</ol>
+    {isRefetchError && <p className="form-error" role="alert">Não foi possível atualizar. Tente novamente.</p>}
+    <button className="refresh-results" onClick={() => { void refetch(); }} disabled={isFetching}>{isFetching ? "Atualizando…" : "Atualizar resultados"}</button>
+    <p className="privacy-note"><LockKeyhole size={12} /> Votos individuais e sugestões permanecem privados.</p>
+  </section>;
 }

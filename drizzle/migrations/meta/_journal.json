@@ -15,6 +15,13 @@
       "when": 1797458372529,
       "tag": "0001_validate_public_vote_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797458748218,
+      "tag": "0002_public_poll_totals",
+      "breakpoints": true
     }
   ]
 }

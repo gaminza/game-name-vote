@@ -68,7 +68,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_poll_results: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          option_id: string
+          position: number
+          votes: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

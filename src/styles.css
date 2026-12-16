@@ -247,6 +247,17 @@ footer > span:first-child { font-size: 14px; font-weight: 700; letter-spacing: -
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 
 .simple-poll { max-width: 620px; margin: 48px auto; }
+.poll-tabs { display: flex; gap: 6px; margin-bottom: 14px; background: var(--lavender); padding: 5px; border-radius: 10px; }
+.poll-tabs a { flex: 1; text-align: center; padding: 11px; border-radius: 7px; text-decoration: none; color: var(--muted-foreground); font-size: 13px; font-weight: 600; }
+.poll-tabs a.active { background: var(--paper); color: var(--primary); }
+.results-list { list-style: none; padding: 0; display: grid; gap: 18px; }
+.result-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; margin-bottom: 7px; }
+.result-heading strong { min-width: 0; overflow-wrap: anywhere; }
+.result-heading > span { flex-shrink: 0; font-size: 11px; color: var(--muted-foreground); }
+.result-track { height: 7px; background: var(--lavender); border-radius: 10px; overflow: hidden; }
+.result-track > span { display: block; height: 100%; background: var(--primary); border-radius: inherit; }
+.results-empty { font-size: 13px; color: var(--muted-foreground); margin-bottom: 24px; line-height: 1.7; }
+.refresh-results { width: 100%; border: 1px solid var(--soft-border); background: var(--paper); color: var(--primary); border-radius: 9px; padding: 12px; font-size: 13px; margin-top: 26px; }
 .simple-vote-card { padding: 30px; }
 .simple-vote-card h1 { font-size: 28px; font-weight: 700; letter-spacing: -1px; line-height: 1.25; }
 .simple-vote-card .card-heading { margin-bottom: 18px; }
